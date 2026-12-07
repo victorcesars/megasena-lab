@@ -19,10 +19,12 @@ jobs:
           python-version: "3.12"
       - name: Baixar concursos novos
         run: python megasena_analise.py
-      - name: Conferir cache
-        run: test -s megasena_cache.json
       - name: Salvar no repositório
         run: |
+          if [ ! -s megasena_cache.json ]; then
+            echo "::warning::Sem megasena_cache.json: a Caixa bloqueou o servidor. Envie o arquivo gerado no seu PC."
+            exit 0
+          fi
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add megasena_cache.json
