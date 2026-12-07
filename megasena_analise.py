@@ -29,21 +29,52 @@ def get(url, tentativas=4):
     return None
 
 
+ESPELHOS = [
+    "https://loteriascaixa-api.herokuapp.com/api/megasena",
+    "https://loterias-gutotech.herokuapp.com/api/megasena",
+]
+
+
+def dezenas_de(d):
+    """Aceita o formato da Caixa (listaDezenas) e o dos espelhos (dezenas)."""
+    lista = d.get("listaDezenas") or d.get("dezenas")
+    return sorted(int(x) for x in lista)
+
+
+def numero_de(d):
+    return d.get("numero") or d.get("concurso")
+
+
+def buscar(sufixo=""):
+    """Tenta a API da Caixa e, se ela recusar, os espelhos."""
+    for base in [API] + ESPELHOS:
+        d = get(base + sufixo, tentativas=2)
+        if d and (d.get("listaDezenas") or d.get("dezenas") or numero_de(d)):
+            return d
+    return None
+
+
 def carregar_dados():
     cache = {}
     if os.path.exists(CACHE):
         cache = {int(k): v for k, v in json.load(open(CACHE)).items()}
-    ultimo = get(API)
+    ultimo = buscar()
     if not ultimo:
-        print("Não foi possível acessar a API da Caixa; usando cache.")
+        print("AVISO: nenhuma fonte respondeu; mantendo o cache atual.")
         return [cache[k] for k in sorted(cache)]
-    total = ultimo["numero"]
+    total = int(numero_de(ultimo))
     faltam = [n for n in range(1, total + 1) if n not in cache]
     print(f"Último concurso: {total} | a baixar: {len(faltam)}")
+    falhas = 0
     for n in faltam:
-        d = get(f"{API}/{n}")
+        d = buscar(f"/{n}")
         if d:
-            cache[n] = sorted(int(x) for x in d["listaDezenas"])
+            cache[n] = dezenas_de(d)
+        else:
+            falhas += 1
+            if falhas >= 15:
+                print("Muitas falhas seguidas; parando e salvando o que foi baixado.")
+                break
         if n % 100 == 0:
             json.dump(cache, open(CACHE, "w"))
     json.dump(cache, open(CACHE, "w"))
