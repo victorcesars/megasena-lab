@@ -1,0 +1,29 @@
+name: Atualizar Mega-Sena
+
+on:
+  schedule:
+    - cron: "0 2 * * *"   # todo dia às 23h no horário de Brasília
+  workflow_dispatch:       # permite rodar manualmente
+
+permissions:
+  contents: write
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Baixar concursos novos
+        run: python megasena_analise.py
+      - name: Conferir cache
+        run: test -s megasena_cache.json
+      - name: Salvar no repositório
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add megasena_cache.json
+          git diff --cached --quiet || (git commit -m "Atualiza concursos" && git push)
