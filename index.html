@@ -106,6 +106,8 @@ input[type=file]{display:none}
 <button class="sec" id="demo">Dados simulados</button>
 </div></details></div>
 
+<p class="small" id="visbox" style="text-align:center">👀 <b id="vis">…</b> visitas</p>
+
 <script>
 const $=id=>document.getElementById(id);
 let D=[],MODE="mix";
@@ -194,6 +196,12 @@ document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{MODE=b.datase
 function loadLocal(){try{const s=localStorage.getItem("mslab");if(s){const r=JSON.parse(s);if(Array.isArray(r)&&r.length>=120){D=r.filter(valid);$("status").textContent="✅ "+D.length+" concursos salvos neste aparelho.";render();return}}}catch(e){}
   $("status").textContent="Não consegui carregar os dados sozinho. Use “Carregar dados manualmente” abaixo.";$("man").open=true}
 fetch("megasena_cache.json?v="+Date.now()).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{if(parse(t).length<120)throw 0;load(t,false,true)}).catch(loadLocal);
+(function(){
+  const B="https://abacus.jasoncameron.dev",P="victorcesars-megasena-lab/visitas";
+  let novo=true;
+  try{const d=new Date().toISOString().slice(0,10);if(localStorage.getItem("mslab_v")===d)novo=false;else localStorage.setItem("mslab_v",d)}catch(e){}
+  fetch(B+"/"+(novo?"hit":"get")+"/"+P).then(r=>r.json()).then(j=>{if(j.value==null)throw 0;$("vis").textContent=Number(j.value).toLocaleString("pt-BR")}).catch(()=>{$("visbox").style.display="none"});
+})();
 </script>
 </body>
 </html>
